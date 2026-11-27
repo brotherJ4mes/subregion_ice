@@ -7,29 +7,30 @@ library(Kendall)
 #out_dir = '/home/kessler/work/subregion_ice/poster/67311e171949f1bd5174bf03/figures'
 #out_dir = '/home/kessler/work/subregion_ice/poster/67311e171949f1bd5174bf03/figures'
 #out_dir = '/home/kessler/work/subregion_ice/figures'
-out_dir = '/home/j4mes/work/subregion_ice/figures'
-file_in = 'data/txt/yrly_out/all.txt'
+out_dir = '~/work/subregion_ice/manuscript/figures'
+#file_in = 'data/txt/yrly_out/all.txt'
+#file_in = 'data/txt/yrly_out/all.txt'
 
-thresh = 10
-ice = read.table(file_in)
-dts = as.Date(row.names(ice), format='%Y%m%d')
-ice = ice[-c(grep('02-29', dts)),] # remove leap days
-dts = dts[-c(grep('02-29', dts))]
+#thresh = 10
+#ice = read.table(file_in)
+#dts = as.Date(row.names(ice), format='%Y%m%d')
+#ice = ice[-c(grep('02-29', dts)),] # remove leap days
+#dts = dts[-c(grep('02-29', dts))]
 
 
 
-plt_heat = F
+plt_heat = T
 plt_diff = F
 plt_trend = T
 cross_cor = F
 
 
-meta = read.table('data/txt/meta.txt', sep='\t', head=T)
+meta = read.table('data/meta.txt', sep='\t', head=T)
 lks = meta$lake
 # re-order lakes (Ont is handled differently to omit Niagara (no ice data)
 lk_idx = c(grep('Sup', lks), grep('Mic', lks), grep('Hur', lks), grep('Eri', lks), which(grepl('Ont',meta$name)))
 meta = meta[lk_idx,]
-ice = ice[,lk_idx]
+#ice = ice[,lk_idx]
 nsubs = length(lk_idx)
 lks = lks[lk_idx]
 lk_brks = c(0,max(grep('Sup',lks)), max(grep('Mic',lks)), max(grep('Hur',lks)), max(grep('Eri',lks)), max(grep('Ont',lks)))
@@ -38,11 +39,11 @@ lk_abbrevs = c('Sup.','Mich.','Huron','Erie','Ont.')
 
 
 # develop selection vectors
-iyr = as.numeric(format(dts, '%Y')) # ice year  
-yrs = unique(iyr)
-jd = as.numeric(format(dts, '%j'))  # julian day
-mon = format(dts, '%b')             # month 
-iyr[jd>300] = iyr[jd>300] + 1
+#iyr = as.numeric(format(dts, '%Y')) # ice year  
+#yrs = unique(iyr)
+#jd = as.numeric(format(dts, '%j'))  # julian day
+#mon = format(dts, '%b')             # month 
+#iyr[jd>300] = iyr[jd>300] + 1
 
 
 # determine jd range
@@ -58,32 +59,41 @@ iyr[jd>300] = iyr[jd>300] + 1
 #stop()
 
 
-amic = aggregate(ice, by=list(yr=iyr), 'max')
-jfm = aggregate(ice[jd<91,], by=list(yr=iyr[jd<91]), 'mean')
+#amic = aggregate(ice, by=list(yr=iyr), 'max')
+#jfm = aggregate(ice[jd<91,], by=list(yr=iyr[jd<91]), 'mean')
 
-ice_on  = ice >= thresh
+#ice_on  = ice >= thresh
 print('restricting window for duration')
-ice_on = ice_on[jd > 0 & jd <91,] # only consider JFM duration
-onyr =  as.numeric(format(as.Date(row.names(ice_on),'%Y%m%d'),'%Y'))
-dur = aggregate(ice_on, by=list(yr=onyr), sum)
+#ice_on = ice_on[jd > 0 & jd <91,] # only consider JFM duration
+#onyr =  as.numeric(format(as.Date(row.names(ice_on),'%Y%m%d'),'%Y'))
+#dur = aggregate(ice_on, by=list(yr=onyr), sum)
+
+dur = read.table('data/dur.txt')
+amic = read.table('data/amic.txt')
+jfm = read.table('data/jfm.txt')
+
+
 
 #stop()
 
-stop()
+#stop()
 
 normalize = function(dat){ out = cbind(data.frame(yr=unique(iyr), sweep(dat[,-1], 2, apply(dat[,-1], 2, mean), '-'))) }
 
 heat_map = function(dat, cmap, brks, ti_str, fout, linecol='black'){
-	png(sprintf('%s/%s.png', out_dir, fout), w=1700, h=800)
+	yrs = as.numeric(rownames(dat))
+	print(range(yrs))
+	#png(sprintf('%s/%s.png', out_dir, fout), w=1700, h=800)
+	pdf(sprintf('%s/%s.pdf', out_dir, fout), w=17, h=8)
 	par(mar=c(2,12.75,4,8), cex.axis=1.5, cex.main=2.5)
-	image.plot(x=dat$yr, y=1:nsubs, z=as.matrix(dat[,-1]), yaxt='n', main=ti_str,	  ylab=NA,  xlab=NA, col=cmap, breaks=brks, xaxt='n', ylim=c(nsubs+.5,0.5))
+	image.plot(x=yrs, y=1:nsubs, z=as.matrix(dat[,-1]), yaxt='n', main=ti_str,	  ylab=NA,  xlab=NA, col=cmap, breaks=brks, xaxt='n', ylim=c(nsubs+.5,0.5))
 		axis(2, at=1:nsubs, lab=meta$name, las=2)
-	axis(1, at=dat$yr[c(F,F,T,F,F)])
-	axis(1, at=dat$yr, lab=NA)
-	axis(3, at=dat$yr[c(F,F,T,F,F)], lab=NA)
+	axis(1, at=yrs[c(F,F,T,F,F)])
+	axis(1, at=yrs, lab=NA)
+	axis(3, at=yrs[c(F,F,T,F,F)], lab=NA)
 	axis(4, lk_brks+.5, lab=NA, tcl=-1, lwd=2)
 	abline(h=lk_brks[c(-1,-6)]+.5, lwd=2, col=linecol)
-text(x=max(dat$yr)+1.5, y=lk_brks[-6] + diff(lk_brks)/2 + 0.5, lab=unique(lks), srt=270, xpd=NA, cex=1.75)
+text(x=max(yrs)+1.5, y=lk_brks[-6] + diff(lk_brks)/2 + 0.5, lab=unique(lks), srt=270, xpd=NA, cex=1.75)
 	dev.off()
 
 	#axis(4, at=lk_brks[-6] + diff(lk_brks)/2 + 0.5, lab=c('Sup.','Mic.','Hur.','Erie','Ont.'), las=2)
@@ -165,6 +175,7 @@ sig95 = which(pvals<.05, arr=T)
 
 yrs = jfm$yr
 
+stop(' fix code circa line 180 for slopes and y~yrs')
 slopes = data.frame(jfm=cbind(mapply(function(y) as.numeric(lm(y~yrs)$coefficients[2]), jfm[,-1])),
 					amic=cbind(mapply(function(y) as.numeric(lm(y~yrs)$coefficients[2]), amic[,-1])),
 					dur=cbind(mapply(function(y) as.numeric(lm(y~yrs)$coefficients[2]), dur[,-1])))

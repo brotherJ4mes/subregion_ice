@@ -27,7 +27,7 @@ if(!(exists('lks'))){
 	isd$source = 'ISH'
 	stns = rbind(ghcnd, isd)
 	#lks = st_read('/home/kessler/work/geospatial_data/glahf_spatial_framework_v1d1/spatial_framework/GLAHF_spatial_framework_v1d1.gdb/', layer='subbasins_by_lake_area')
-	lks = st_read('data/shp/glahf_cw_mercator.shp')
+	lks = st_read('data/shp/glahf_cw_mercator.shp', quiet=T)
 	#lks[lks$SUBBASIN=='SMR',]$LAKE = 'Superior'
 	lks = st_transform(lks, st_crs(ghcnd))
 
@@ -38,11 +38,12 @@ if(!(exists('lks'))){
 
 	cat(sprintf('finding stations within %i M from shoreline...\n', dist))
 	sel_pts = st_is_within_distance(lks, stns, dist=dist, sparse=F)
-	row.names(sel_pts) = lks$SUBBASIN
+	#row.names(sel_pts) = lks$SUBBASIN
+	row.names(sel_pts) = lks$code
 
-	print('stations found: (now lets just hope they have valid data))')
-	print(apply(sel_pts, 1, sum))
-	print(mean(apply(sel_pts, 1, sum)))
+#	print('stations found: (now lets just hope they have valid data))')
+#	print(apply(sel_pts, 1, sum))
+#	print(mean(apply(sel_pts, 1, sum)))
 
 	# subset only stations used
 	used_stns = apply(sel_pts, 2, any)
@@ -78,11 +79,12 @@ moor_cex = 5
 #pal = wes_palette('Moonrise3') # LIKE IT!
 #pal = wes_palette('BottleRocket2') # Not bad
 #text_col = c(1,1,'white','white','white')
-text_colext_col = 'black'
+text_col = 'black'
 #pal = wes_palette('Rushmore1')
 
 #png(paste(out_dir,'station_map.png', sep='/'), w=1800, h=1200)
-png(paste(out_dir,'station_map.png', sep='/'), w=1800, h=1200)
+#png(paste(out_dir,'station_map.png', sep='/'), w=1800, h=1200)
+pdf(paste(out_dir,'station_map.pdf', sep='/'), w=18, h=12)
 par(cex.axis=2.0, mar=c(1,1,1,16))
 
 # plot main graphic
@@ -91,11 +93,11 @@ plot(lks['LAKE'], axes=F, lwd=2.5, border='black', col=pal[cidx], reset=F, key.p
 # stations
 plot(st_geometry(stns), add=T, cex=stn_cex, lwd=2, col=stn_col, pch=ifelse(stns$source=='ISH', 1, 2))
 # mooring
-plot(moor, pch=1, cex=moor_cex, add=T, col=moor_col)
+plot(st_geometry(moor), pch=1, cex=moor_cex, add=T, col=moor_col)
 
 # text
 text(st_coordinates(moor), lab=moor$num_winters, col=moor_col, cex=1.75)
-text(lks, lab=lks$SUBBASIN, col=text_col, cex=2.0)
+text(lks, lab=lks$code, col=text_col, cex=2.0)
 
 
 # legend that spells out lake names
@@ -109,7 +111,7 @@ text(lks, lab=lks$SUBBASIN, col=text_col, cex=2.0)
 #legend('bottomleft', legend=c('GHCND', 'ISD'), pch=c(1,2), col=stn_col, 
 #	   cex=2, title='met stations:', pt.cex=stn_cex, pt.lwd=2, inset=.25)
 legend('bottomleft', legend=c('Mooring','GHCND Stn.', 'ISD Stn.'), pch=c(1,1,2), col=c(moor_col, stn_col, stn_col),
-	   cex=2, pt.cex=c(moor_cex, stn_cex, stn_cex), pt.lwd=2, inset=.125)
+	   cex=2, pt.cex=c(moor_cex, stn_cex, stn_cex), pt.lwd=2, inset=.025)
 
 terra::sbar('bottomleft', d=100, lonlat=T)
 
