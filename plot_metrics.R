@@ -1,8 +1,9 @@
-#!/usr/bin/Rscript
+#!/usr/bin/env Rscript
 library(fields)
 library(Kendall)
 #library(latex2exp)
 #graphics.off()
+source('set_colors.R')
 
 #out_dir = '/home/kessler/work/subregion_ice/poster/67311e171949f1bd5174bf03/figures'
 #out_dir = '/home/kessler/work/subregion_ice/poster/67311e171949f1bd5174bf03/figures'
@@ -36,6 +37,8 @@ lks = lks[lk_idx]
 lk_brks = c(0,max(grep('Sup',lks)), max(grep('Mic',lks)), max(grep('Hur',lks)), max(grep('Eri',lks)), max(grep('Ont',lks)))
 lk_abbrevs = c('Sup.','Mich.','Huron','Erie','Ont.')
 #lk_brks = c(0,max(grep('Sup',lks)), max(grep('Mic',lks)), max(grep('Hur',lks)), max(grep('Eri',lks)), max(grep('Ont',lks)))
+
+cidx = match(lks, unique(meta$lake))
 
 
 # develop selection vectors
@@ -74,9 +77,6 @@ jfm = read.table('data/jfm.txt')
 
 
 
-#stop()
-
-#stop()
 
 normalize = function(dat){ out = cbind(data.frame(yr=unique(iyr), sweep(dat[,-1], 2, apply(dat[,-1], 2, mean), '-'))) }
 
@@ -85,15 +85,22 @@ heat_map = function(dat, cmap, brks, ti_str, fout, linecol='black'){
 	print(range(yrs))
 	#png(sprintf('%s/%s.png', out_dir, fout), w=1700, h=800)
 	pdf(sprintf('%s/%s.pdf', out_dir, fout), w=17, h=8)
-	par(mar=c(2,12.75,4,8), cex.axis=1.5, cex.main=2.5)
-	image.plot(x=yrs, y=1:nsubs, z=as.matrix(dat[,-1]), yaxt='n', main=ti_str,	  ylab=NA,  xlab=NA, col=cmap, breaks=brks, xaxt='n', ylim=c(nsubs+.5,0.5))
-		axis(2, at=1:nsubs, lab=meta$name, las=2)
+	#par(mar=c(2,12.75,4,8), cex.axis=1.5, cex.main=2.5) # for full labels
+	par(mar=c(2,5,4,5), cex.axis=1.5, cex.main=2.5)
+	image.plot(x=yrs, y=1:nsubs, z=as.matrix(dat), yaxt='n', main=ti_str,  ylab=NA,  xlab=NA, col=cmap, breaks=brks, xaxt='n', ylim=c(nsubs+.5,0.5))
+	#axis(2, at=1:nsubs, lab=meta$name, las=2)
+	text(pos=2, x=par('usr')[1], y=1:nsubs, offset=.5, labels=meta$code, xpd=NA, col=pal[cidx], cex=1.5)
+	#axis(2, at=1:nsubs, lab=meta$code, las=2) # BLACK labels
 	axis(1, at=yrs[c(F,F,T,F,F)])
 	axis(1, at=yrs, lab=NA)
 	axis(3, at=yrs[c(F,F,T,F,F)], lab=NA)
-	axis(4, lk_brks+.5, lab=NA, tcl=-1, lwd=2)
-	abline(h=lk_brks[c(-1,-6)]+.5, lwd=2, col=linecol)
-text(x=max(yrs)+1.5, y=lk_brks[-6] + diff(lk_brks)/2 + 0.5, lab=unique(lks), srt=270, xpd=NA, cex=1.75)
+	#axis(4, lk_brks+.5, lab=NA, tcl=-1, lwd=2)
+	#abline(h=lk_brks[c(-1,-6)]+.5, lwd=2, col=linecol)
+	#segments(x0=min(yrs)-1, x1=max(yrs+1), y0=lk_brks[c(-1,-6)]+.5, y1=lk_brks[c(-1,-6)]+.5, xpd=NA, lwd=2)
+	segments(x0=min(yrs)-.5, x1=max(yrs)+.5, y0=lk_brks[c(-1,-6)]+.5, y1=lk_brks[c(-1,-6)]+.5, xpd=NA, lwd=8, col='white')
+	#abline(h=lk_brks[c(-1,-6)]+.5, lwd=5, col='white') 
+	#segments(x0=min(yrs)-1, x1=max(yrs+1), y0=lk_brks[c(-1,-6)]+.5, y1=lk_brks[c(-1,-6)]+.5, xpd=NA, lwd=2, col='white')
+	#text(x=max(yrs)+1.5, y=lk_brks[-6] + diff(lk_brks)/2 + 0.5, lab=unique(lks), srt=270, xpd=NA, cex=1.75)
 	dev.off()
 
 	#axis(4, at=lk_brks[-6] + diff(lk_brks)/2 + 0.5, lab=c('Sup.','Mic.','Hur.','Erie','Ont.'), las=2)
@@ -124,7 +131,8 @@ text(x=max(yrs)+1.5, y=lk_brks[-6] + diff(lk_brks)/2 + 0.5, lab=unique(lks), srt
 
 
 if(plt_heat){
-	brks = seq(0,100,by=12.5); 
+	#brks = seq(0,100,by=12.5); 
+	brks = seq(0,100,by=10); 
 	cmap = mako(length(brks)-1)
 	heat_map(jfm, cmap, brks, 'Seasonal Average (JFM %)', 'jfm_ts', linecol='black')
 	heat_map(amic, cmap, brks, 'Annual Max Ice Cover (%)','amic_ts', linecol='black')

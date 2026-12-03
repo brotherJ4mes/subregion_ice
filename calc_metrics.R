@@ -1,7 +1,8 @@
-#!/usr/bin/Rscript
+#!/usr/bin/env Rscript
 library(Kendall)
 library(wesanderson)
 file_in = 'data/all_years_sub_ice.txt'
+custom_thresh = F
 
 ice = read.table(file_in) # leap days removed manually from file
 dts = as.Date(row.names(ice), format='%Y%m%d')
@@ -49,11 +50,21 @@ yrs = unique(iyr)
 #legend('right',legend=c('First Reported','Last Reported'), pch=c(1,20), pt.cex=c(3,4))
 #stop()
 
+seas_len = table(iyr)
+shift_days = c(0,cumsum(seas_len[-length(seas_len)]))
+
 
 amic = aggregate(ice, by=list(yrs=iyr), 'max')
 amic = yrs2rownames(amic)
+amic_idx = aggregate(ice, by=list(iyr), 'which.max')[,-1]
+amic_dts = matrix(jd[as.matrix(amic_idx + shift_days)], 54, 22, dimnames = list(yrs, meta$code))
+
+
+
 jfm = aggregate(ice[jd<91,], by=list(yrs=iyr[jd<91]), 'mean')
 jfm = yrs2rownames(jfm)
+
+
 
 
 # define thresholds:
@@ -66,8 +77,13 @@ jfm = yrs2rownames(jfm)
 thresh = ifelse(apply(jfm, 2, mean)>10, 10, 5)
 #hresh = jfm
 #tresh[] = 10
-thresh[c('WB','SB','WER','LSC')] = 50
-thresh[c('GrB','SMR')] = 90
+
+# OPTION TO TAILOR ICE ON DATES
+if (custom_thresh){
+	thresh[c('WB','SB','WER','LSC')] = 50
+	thresh[c('GrB','SMR')] = 90
+}
+
 
 
 ice_on = t(t(ice)>thresh)
@@ -90,10 +106,9 @@ dur = aggregate(ice_on, by=list(yrs=iyr), 'sum')
 dur = yrs2rownames(dur)
 ice0_idx = aggregate(ice_on, by=list(iyr), function(x) Position(I, x))[,-1]
 icef_idx = aggregate(ice_on, by=list(iyr), function(x) Position(I, x, right=T))[,-1]
-seas_len = table(iyr)
-shift_days = c(0,cumsum(seas_len[-length(seas_len)]))
 ice0 = matrix(jd[as.matrix(ice0_idx + shift_days)], 54, 22, dimnames = list(yrs, meta$code))
 icef = matrix(jd[as.matrix(icef_idx + shift_days)]-1, 54, 22, dimnames = list(yrs, meta$code))
+
 
 # testing ice on/off date precision (SAVE THIS for debug)
 if (F){
@@ -145,6 +160,7 @@ if (F){
 
 write.table(round(jfm, digits=1), file='data/jfm.txt', quote=F)
 write.table(round(amic, digits=1), file='data/amic.txt', quote=F)
+write.table(amic_dts, file='data/amic_dts.txt', quote=F)
 write.table(dur, file='data/dur.txt', quote=F)
 write.table(ice0, file='data/ice_on.txt', quote=F)
 write.table(icef, file='data/ice_off.txt', quote=F)
