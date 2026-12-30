@@ -173,7 +173,6 @@ for (i in 2:ncol(jfm)){
 }
 
 
-
 pvals = data.frame(jfm=apply(jfm, 2, function(x) as.numeric(MannKendall(x)$sl))[-1],
 					amic=apply(amic, 2, function(x) as.numeric(MannKendall(x)$sl))[-1],
 					dur=apply(dur, 2, function(x) as.numeric(MannKendall(x)$sl))[-1])
@@ -187,9 +186,6 @@ stop(' fix code circa line 180 for slopes and y~yrs')
 slopes = data.frame(jfm=cbind(mapply(function(y) as.numeric(lm(y~yrs)$coefficients[2]), jfm[,-1])),
 					amic=cbind(mapply(function(y) as.numeric(lm(y~yrs)$coefficients[2]), amic[,-1])),
 					dur=cbind(mapply(function(y) as.numeric(lm(y~yrs)$coefficients[2]), dur[,-1])))
-
-
-
 
 if(plt_trend){
 	#graphics.off()

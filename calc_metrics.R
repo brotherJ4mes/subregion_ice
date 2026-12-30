@@ -1,5 +1,4 @@
 #!/usr/bin/env Rscript
-library(Kendall)
 library(wesanderson)
 file_in = 'data/all_years_sub_ice.txt'
 custom_thresh = F
